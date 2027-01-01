@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CES 2027 планувальник</title>
+<meta name="description" content="Особистий планувальник CES 2027 у Лас-Вегасі: маршрут по днях, мапа, подарунки з чеклистами, реєстрації, розклад і вечірки українською.">
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<script src="vendor/leaflet.js" defer></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e9eeee);--mut:light-dark(#5b6168,#9aa8aa);--rule:light-dark(#dfe3e6,#24322f);--soft:light-dark(#f2f6f6,#13201f);--teal:light-dark(#0b5d63,#5cc3c9);--tealbg:light-dark(#0b5d63,#0f3b3e);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2f6b1f,#8fd47a);--lv:light-dark(#0b5d63,#5cc3c9);--ve:light-dark(#9a4a10,#f0a466);--ar:light-dark(#5b4a9a,#b3a4f0);--fo:light-dark(#2f6b1f,#8fd47a);--wy:light-dark(#8a1f4a,#f08ab4);--ot:light-dark(#555,#aaa)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,5vw,50px)}h2{font-size:clamp(25px,3.4vw,36px);margin-bottom:6px}h3{font-size:20px}
+a{color:var(--teal)}
+.band{padding-block:clamp(22px,3.5vw,52px);padding-inline:max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--tealbg);color:#fff;padding-top:max(env(safe-area-inset-top),22px)}
+.top a{color:#fff}
+.top p{margin:8px 0 0;max-width:68ch;color:#d8ecec}
+.nav{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--rule)}
+.scroll{overflow-x:auto}
+.nav .wrap{display:flex;gap:2px;padding:4px max(4vw,10px);white-space:nowrap}
+.nav a{flex:none;padding:10px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500}
+.nav a:hover{background:var(--soft)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);padding:0 14px}
+button:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.on{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+select,input[type=search],input[type=password],input[type=text]{min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);padding:0 10px;max-width:100%}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0}
+.days button{background:transparent;color:#fff;border-color:#ffffff55}
+.days button.on{background:#fff;color:#0b5d63;border-color:#fff}
+.days small{opacity:.8;margin-left:6px}
+.plan{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.plan{grid-template-columns:minmax(0,1fr)}}
+.route{list-style:none;margin:0;padding:0}
+.route li{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:start}
+.tm{font-variant-numeric:tabular-nums;font-weight:600}
+.tm small{display:block;font-weight:400;color:var(--mut)}
+.ttl{font-weight:600}
+.num{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:var(--teal);color:var(--bg);font-size:13px;font-weight:700;margin-right:6px;padding:0 6px}
+.meta{color:var(--mut);font-size:14px}
+.note{font-size:15px;margin-top:4px}
+.gap{grid-column:1/-1;font-size:14px;color:var(--mut);padding:2px 0 2px 6.4em!important;border:0!important;display:block!important}
+.gap.w{color:var(--warn)}
+.chip{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+.c-LVCC{color:var(--lv)}.c-Venetian{color:var(--ve)}.c-ARIA{color:var(--ar)}.c-Fontainebleau{color:var(--fo)}.c-Wynn{color:var(--wy)}.c-other{color:var(--ot)}
+.pd{color:var(--warn)}
+.okc{color:var(--ok);font-weight:600}
+.x{min-width:44px;padding:0}
+.btns{display:flex;gap:6px;align-items:start;flex-wrap:wrap;justify-content:flex-end}
+.done>div:not(.btns):not(.tm){opacity:.55}.done .ttl{text-decoration:line-through}
+.was{min-width:44px;padding:0 10px;white-space:nowrap}
+.was.on{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.side{background:var(--soft);border-radius:12px;padding:18px}
+.side h3{margin-bottom:8px}
+.side dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+.side dt{color:var(--mut)}
+.side dd{margin:0;font-weight:500}
+.tools,.filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;align-items:center}
+.filters input[type=search]{flex:1 1 220px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.list.nt li{grid-template-columns:minmax(0,1fr) auto}
+.list p{margin:4px 0 0;font-size:15px}
+details.en{margin-top:4px;font-size:14px;color:var(--mut)}
+details.en summary{cursor:pointer;display:inline-block;padding:4px 0}
+details.en p{margin:2px 0 0;font-size:14px}
+.add{min-width:44px;font-weight:700;padding:0 12px}
+.add.on{background:var(--teal);color:var(--bg)}
+.count{color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{border-top:3px solid var(--teal);padding-top:10px}
+.card p{margin:6px 0 0;font-size:15px}
+.gift{border:1px solid var(--rule);border-radius:12px;padding:14px 16px;background:var(--bg)}
+.gift.done{border-color:var(--ok)}
+.gift h3{font-size:19px}
+.gift ol{list-style:none;margin:10px 0 0;padding:0}
+.gift ol li{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.gift input[type=checkbox],.ck{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--teal)}
+.gift label{cursor:pointer}
+.gift .chk-on{text-decoration:line-through;color:var(--mut)}
+.gift .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.gift .row a{padding:10px 0}
+.prog{font-size:13px;color:var(--mut);margin-left:auto}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:18px}
+.stats div{color:#d8ecec;font-size:14px}.stats b{display:block;font:400 32px/1 "Libre Caslon Text",Georgia,serif;color:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600}
+.alt{background:var(--soft)}
+.alt .gift{background:var(--bg)}
+.more{margin-top:12px}
+.empty{color:var(--mut);padding:18px 0;display:block!important}
+.src{font-size:14px;color:var(--mut)}
+.src li{margin:3px 0}
+#load{color:var(--mut);font-size:14px}
+#map{height:min(70vh,640px);border-radius:12px;border:1px solid var(--rule);z-index:1}
+@media(prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+.pin{background:none;border:0}
+.pin span{position:absolute;transform:translate(-50%,-50%);display:inline-block;white-space:nowrap;background:#0b5d63;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 8px;font:700 13px/1.3 Inter,sans-serif;box-shadow:0 1px 4px #0006}
+.pin.g span{background:#9a4a10}.pin.v span{background:#5b6168;font-weight:500}.pin.me span{background:#1a73e8;padding:0;width:16px;height:16px}
+.leaflet-popup-content{font:14px/1.45 Inter,sans-serif;margin:10px 12px}
+.leaflet-popup-content b{font-size:15px}
+.leaflet-popup-content ol{margin:6px 0;padding-left:18px}
+.reg td{vertical-align:middle}
+.st-ok{color:var(--ok);font-weight:600}.st-sent{color:var(--ve);font-weight:600}.st-no{color:var(--mut);text-decoration:line-through}
+.sync{display:grid;gap:10px;max-width:760px}
+.sync ol{margin:0;padding-left:20px}
+.sync li{margin:4px 0}
+#syncSt{font-weight:600}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--soft);margin-left:6px}
+.top .pill{background:#ffffff22;color:#fff}
+@media(max-width:600px){.route li,.list li{grid-template-columns:4.6em minmax(0,1fr);gap:8px}.route li>.btns,.list li>.btns,.list li>.add{grid-column:2;justify-content:flex-start}.list.nt li{grid-template-columns:minmax(0,1fr)}.list.nt li>.btns{grid-column:1}.gap{padding-left:4.6em!important}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:3px 0}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap">
+  <h1>CES 2027: мій маршрут</h1>
+  <p>Лас-Вегас, 6–9 січня 2027. Мапа, подарунки з чеклистами, реєстрації, розклад і вечірки українською. Позначайте «Був», щойно побували; натисніть «+», щоб додати пункт у маршрут. Зміни зберігаються на пристрої, а після підключення синхронізації — між телефоном і комп’ютером.</p>
+  <div class="stats">
+   <div><b id="nPk">0</b>у маршруті</div>
+   <div><b id="nDone">0</b>відвідано</div>
+   <div><b id="nGift">0</b>подарунків отримано</div>
+   <div><b id="nReg">0</b>реєстрацій чекають</div>
+  </div>
+  <div class="days" id="days"></div>
+  <p style="font-size:14px;margin-top:12px">Синхронізація: <span id="syncTop" class="pill">вимкнена</span></p>
+ </div>
+</header>
+<nav class="nav scroll" aria-label="Розділи"><div class="wrap">
+ <a href="#route">Маршрут</a><a href="#mapS">Мапа</a><a href="#gifts">Подарунки</a><a href="#regs">Реєстрації</a><a href="#sched">Розклад</a><a href="#parties">Вечірки</a><a href="#exh">Експоненти</a><a href="#zones">Зони</a><a href="#stars">Зірки</a><a href="#info">Практичне</a><a href="#sync">Синхронізація</a>
+</div></nav>
+
+<section class="band" id="route"><div class="wrap plan">
+ <div>
+  <h2 id="rTitle">Маршрут</h2>
+  <div class="tools">
+   <button id="toMap">Показати на мапі</button>
+   <button id="copy">Скопіювати маршрут</button>
+   <button id="reset">Повернути мої рекомендації</button>
+   <button id="clearDay">Очистити цей день</button>
+  </div>
+  <p id="load">Завантажую дані…</p>
+  <ul class="route" id="rList"></ul>
+  <div id="rBooths"></div>
+ </div>
+ <aside class="side" id="daySide"></aside>
+</div></section>
+
+<section class="band alt" id="mapS"><div class="wrap">
+ <h2>Мапа</h2>
+ <p class="count">Номери на мапі — порядок пунктів маршруту обраного дня. Натисніть на мітку, щоб побачити, що там, і прокласти пішохідний маршрут у Google Maps. Точні стенди всередині залу — за посиланням «План залу» біля стенду. Без інтернету мапа показує ті ділянки, які ви вже переглядали.</p>
+ <div class="filters">
+  <select id="mMode" aria-label="Що показати"><option value="route">Маршрут обраного дня</option><option value="gifts">Подарунки й розіграші</option><option value="all">Усі майданчики</option></select>
+  <button id="locate">Де я?</button>
+  <span class="count" id="mapMsg"></span>
+ </div>
+ <div id="map" role="region" aria-label="Мапа Лас-Вегаса з пунктами маршруту"></div>
+</div></section>
+
+<section class="band" id="gifts"><div class="wrap">
+ <h2>Подарунки, розіграші та безкоштовна їжа</h2>
+ <p class="count">Зібрано з офіційних сторінок експонентів і їхніх анонсів. Кожна картка — чеклист: відмічайте кроки, а коли забрали подарунок, натисніть «Отримав». Правила CES: роздачі лише в межах стенду. Деякі онлайн-розіграші — лише для резидентів США, це позначено.</p>
+ <div class="filters"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="ck" id="gHide"> сховати отримані</label></div>
+ <div class="grid" id="gList"></div>
+</div></section>
+
+<section class="band alt" id="regs"><div class="wrap">
+ <h2>Реєстрації</h2>
+ <p class="count">Безкоштовні події, куди треба записатися заздалегідь: дегустації, вечері, шоу, місця, де можна просто прийти подивитися. Сюди автоматично потрапляють і вечірки з вашого маршруту. Статус ставите ви: після того як надіслали форму — «Заявку подано», після листа-підтвердження — «Підтверджено». Більшість вечірок на Luma спершу схвалює організатор, лист приходить пізніше.</p>
+ <div class="filters"><select id="rgF" aria-label="Фільтр"><option value="">Усі</option><option value="todo">Лише ще не зареєстровані</option><option value="sent">Подані, чекаю відповіді</option><option value="ok">Підтверджені</option></select></div>
+ <div class="scroll"><table class="stack reg"><thead><tr><th>Коли</th><th>Подія</th><th>Реєстрація</th><th>Статус</th></tr></thead><tbody id="rgList"></tbody></table></div>
+</div></section>
+
+<section class="band" id="sched"><div class="wrap">
+ <h2>Повний розклад</h2>
+ <p class="count">Офіційний розклад ces.tech, назви й суть перекладено. Час — тихоокеанський (PST). Позначка <span class="pd">Premium</span> — лише для Premium Pass; без неї сесія входить у Standard Pass. Вхід на сесії — хто перший прийшов.</p>
+ <div class="filters">
+  <select id="sDay" aria-label="День"></select>
+  <select id="sCamp" aria-label="Кампус"></select>
+  <select id="sType" aria-label="Тип"><option value="">Усі типи</option><option value="Keynote">Keynote</option><option value="Conference">Конференц-сесії</option><option value="Event">Події та лаунжі</option><option value="demo">Демо й лаби (Foundry)</option></select>
+  <select id="sTopic" aria-label="Тема"><option value="">Усі теми</option></select>
+  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="ck" id="sFree" checked> лише Standard Pass</label>
+  <input type="search" id="sQ" placeholder="Пошук: робот, NASA, Nvidia…" aria-label="Пошук по розкладу">
+ </div>
+ <p class="count" id="sCount"></p>
+ <ul class="list" id="sList"></ul>
+</div></section>
+
+<section class="band alt" id="parties"><div class="wrap">
+ <h2>Вечірки, мітапи й side-івенти</h2>
+ <p class="count">З CES Party List (297 подій). Більшість не потребує бейджа, але потрібна реєстрація (RSVP). «Free» — безкоштовно після схвалення заявки. Безкоштовні перекладено.</p>
+ <div class="filters">
+  <select id="pDay" aria-label="День"></select>
+  <select id="pAcc" aria-label="Доступ"><option value="Free">Лише безкоштовні</option><option value="">Усі</option><option value="Invite only">За запрошенням</option><option value="Paid">Платні</option></select>
+  <input type="search" id="pQ" placeholder="Пошук: вечеря, робот, open bar…" aria-label="Пошук по вечірках">
+ </div>
+ <p class="count" id="pCount"></p>
+ <ul class="list" id="pList"></ul>
+</div></section>
+
+<section class="band" id="exh"><div class="wrap">
+ <h2>Експоненти та стенди</h2>
+ <p class="count">Офіційний каталог CES, 4563 компанії (описи — мовою оригіналу). Кнопкою «+» додайте компанію й оберіть день — маршрут згрупує стенди по залах і покаже їх на мапі. «План залу» відкриває офіційну інтерактивну мапу зі стендом. Українських компаній у каталозі станом на 1 січня немає.</p>
+ <div class="filters">
+  <input type="search" id="eQ" placeholder="Компанія або технологія: humanoid, OLED, drone…" aria-label="Пошук експонентів">
+  <select id="eHall" aria-label="Зал"><option value="">Усі зали</option></select>
+  <select id="eCat" aria-label="Категорія"><option value="">Усі категорії</option></select>
+  <select id="ePav" aria-label="Павільйон"><option value="">Усі павільйони</option></select>
+  <select id="eCty" aria-label="Країна"><option value="">Усі країни</option></select>
+  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="ck" id="eMine"> лише мої</label>
+ </div>
+ <p class="count" id="eCount"></p>
+ <ul class="list nt" id="eList"></ul>
+ <button class="more" id="eMore">Показати ще</button>
+</div></section>
+
+<section class="band alt" id="zones"><div class="wrap">
+ <h2>Де що знаходиться</h2>
+ <p class="count">13 офіційних майданчиків, три кампуси. Між LVCC і Venetian Expo — безкоштовний Tech Express; пішки — 25–30 хвилин.</p>
+ <div class="grid" id="zList"></div>
+</div></section>
+
+<section class="band" id="stars"><div class="wrap">
+ <h2>Знаменитості на CES 2027</h2>
+ <p class="count">За пресрелізом CTA від 29 грудня 2026. Стенди — з офіційного каталогу.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Хто</th><th>Де</th><th>Коли</th></tr></thead><tbody id="cList"></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="info"><div class="wrap">
+ <h2>Практичне</h2>
+ <div class="grid" id="iList"></div>
+</div></section>
+
+<section class="band" id="sync"><div class="wrap sync">
+ <h2>Синхронізація між пристроями</h2>
+ <p>Маршрут, позначки «Був», чеклисти й статуси реєстрацій зберігаються в секретному GitHub Gist — приватній нотатці у вашому акаунті GitHub. Підключіть на кожному пристрої один раз.</p>
+ <ol>
+  <li>Відкрийте <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=CES2027%20planner" target="_blank" rel="noopener">створення токена на GitHub</a> (увійдіть у свій акаунт). Позначка стоїть лише біля <b>gist</b> — так і залиште. Термін дії — 30 днів.</li>
+  <li>Натисніть <b>Generate token</b> і скопіюйте код, що починається з <code>ghp_</code>.</li>
+  <li>Вставте його нижче й натисніть «Підключити». На телефоні повторіть те саме: той самий токен підходить.</li>
+ </ol>
+ <div class="tools"><input type="password" id="tok" placeholder="ghp_…" autocomplete="off" aria-label="GitHub токен" style="flex:1 1 260px"><button id="tokOn">Підключити</button><button id="tokOff">Відключити</button><button id="syncNow">Синхронізувати зараз</button></div>
+ <p>Стан: <span id="syncSt">вимкнена</span></p>
+ <p class="count">Токен лишається лише на цьому пристрої і дає доступ тільки до ваших Gist. Сайт не містить жодних ваших особистих даних. Якщо зміни робилися на двох пристроях одночасно, перемагає пізніша.</p>
+ <h3 style="margin-top:12px">Резервна копія</h3>
+ <div class="tools"><button id="exp">Завантажити копію (JSON)</button><label class="count" style="display:flex;gap:8px;align-items:center">Відновити з файлу <input type="file" id="imp" accept="application/json,.json"></label></div>
+</div></section>
+
+<section class="band alt" id="src"><div class="wrap">
+ <h2>Джерела</h2>
+ <ul class="src">
+  <li><a href="https://www.ces.tech/schedule/">Офіційний розклад CES 2027</a>, <a href="https://www.ces.tech/attend/keynotes/">keynotes</a>, <a href="https://www.ces.tech/plan-your-visit/dates-and-hours/">години роботи</a>, <a href="https://www.ces.tech/attendee-guides/badge-pickup/">видача бейджів</a>, <a href="https://www.ces.tech/attendee-guides/transportation/">транспорт</a>, <a href="https://www.ces.tech/explore-ces/maps-and-locations/">мапи</a>, <a href="https://www.ces.tech/attend/conference-program/">типи пропусків</a></li>
+  <li><a href="https://exhibitors.ces.tech/8_0/#/">Каталог експонентів CES</a> і <a href="https://www.ces.tech/attendee-guides/ces-app/">застосунок CES 2027</a> (iOS/Android, мапа з «синьою точкою» всередині залів)</li>
+  <li><a href="https://www.ces.tech/press-releases/meet-the-stars-celebrity-guests-at-ces-2027">Пресреліз про знаменитостей</a>, <a href="https://www.ces.tech/explore-ces/show-floor-tours/">тури по виставці</a></li>
+  <li><a href="https://cespartylist.com/">CES Party List</a> — вечірки та side-івенти</li>
+  <li>Мапа: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://leafletjs.com">Leaflet</a></li>
+  <li>Дані зібрано 1 січня 2027; розклад і стенди ще можуть змінитися — перед виходом звіряйтеся із застосунком CES.</li>
+ </ul>
+</div></section>
+
+<script>
+{
+const DN={5:'Вт, 5 січня',6:'Ср, 6 січня',7:'Чт, 7 січня',8:'Пт, 8 січня',9:'Сб, 9 січня'};
+const DS={5:'Вт 5',6:'Ср 6',7:'Чт 7',8:'Пт 8',9:'Сб 9'};
+const CAMP={LVCC:'LVCC',Venetian:'Venetian',ARIA:'ARIA / C Space',Fontainebleau:'Fontainebleau',Wynn:'Wynn / Encore',other:'Інше'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const camp=l=>{l=l||'';return /LVCC|Convention Center|Westgate|Renaissance/i.test(l)?'LVCC':/Fontainebleau/i.test(l)?'Fontainebleau':/Venetian|Palazzo|Sphere|Grand Canal/i.test(l)?'Venetian':/ARIA|Vdara|Bellagio|Cosmopolitan|Park MGM|Crystals|CityCenter/i.test(l)?'ARIA':/Wynn|Encore/i.test(l)?'Wynn':'other'};
+const chip=c=>`<span class="chip c-${c}">${esc(CAMP[c])}</span>`;
+const toMin=t=>{const m=String(t).match(/(\d+):(\d+)\s*(AM|PM)/i);if(!m)return 0;let h=+m[1]%12;if(/PM/i.test(m[3]))h+=12;return h*60+ +m[2]};
+const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const span=t=>{const p=String(t).split('-');const a=toMin(p[0]),b=p[1]?toMin(p[1]):a+60;return [a,b]};
+const $=i=>document.getElementById(i);
+
+/* Майданчики: [назва, широта, довгота] */
+const PL={
+ lvw:['LVCC West Hall',36.1338,-115.1573],lvc:['LVCC Central Hall',36.1313,-115.1503],lvn:['LVCC North Hall',36.1329,-115.1527],lvs:['LVCC South Halls',36.1285,-115.1512],lvp:['LVCC Central Plaza (The Garden, Tech Express)',36.1319,-115.1531],
+ vex:['Venetian Expo',36.1219,-115.1662],ven:['The Venetian',36.1216,-115.1697],pal:['The Palazzo',36.1242,-115.1683],sph:['Sphere',36.1207,-115.1621],
+ fon:['Fontainebleau (CES Foundry)',36.1374,-115.1592],ari:['ARIA (C Space)',36.1070,-115.1780],vda:['Vdara',36.1094,-115.1777],bel:['Bellagio',36.1131,-115.1770],cos:['The Cosmopolitan',36.1102,-115.1741],
+ wyn:['Wynn',36.1266,-115.1654],enc:['Encore',36.1294,-115.1649],wes:['Westgate',36.1357,-115.1513],rwl:['Resorts World',36.1337,-115.1662],mdb:['Mandalay Bay',36.0923,-115.1758],cae:['Caesars Palace',36.1162,-115.1745],
+ ti:['Treasure Island',36.1245,-115.1729],hof:['Hofbräuhaus',36.1075,-115.1515],mag:['Maggiano’s (Fashion Show)',36.1276,-115.1686],dol:['Dolby Live, Park MGM',36.1041,-115.1750],tmo:['T-Mobile Arena',36.1027,-115.1782],
+ tg:['Topgolf (MGM Grand)',36.1006,-115.1676],palms:['Palms',36.1147,-115.1955],bb:['Brooklyn Bowl, The LINQ',36.1175,-115.1695],bd:['BrewDog (Strip)',36.1047,-115.1725],gil:['Gilley’s (Treasure Island)',36.1243,-115.1708],
+ tbc:['Taco Bell Cantina',36.1086,-115.1722],hrc:['Hard Rock Cafe (Strip)',36.1036,-115.1712],ell:['Ellis Island',36.1131,-115.1634],str:['The STRAT',36.1477,-115.1561],neon:['Neon Museum',36.1765,-115.1353],
+ air:['Аеропорт Harry Reid',36.0861,-115.1611],sah:['Sahara',36.1424,-115.1546],mgm:['MGM Grand',36.1028,-115.1694],doy:['The Doyle (Downtown)',36.1762,-115.1472],stirl:['The Stirling Club',36.1385,-115.1548],tus:['Tuscany Suites',36.1156,-115.1598]
+};
+const PLRX=[[/West Hall|Diamond Lot|Booth #?4\d{3}\b|W2\d\d\b/i,'lvw'],[/North Hall|N2\d\d\b|N1\d\d\b/i,'lvn'],[/South Hall/i,'lvs'],[/Central Hall|Creator Space/i,'lvc'],[/Central Plaza|The Garden|Silver Lot/i,'lvp'],[/LVCC|Convention Center/i,'lvc'],
+ [/Venetian Expo|Eureka|Hall G|Halls A|Booth #?[56]\d{4}/i,'vex'],[/Sphere/i,'sph'],[/Palazzo/i,'pal'],[/Venetian|Grand Canal|Rockhouse/i,'ven'],[/Fontainebleau|Foundry/i,'fon'],[/ARIA|C Space/i,'ari'],[/Vdara/i,'vda'],[/Bellagio|Harvest/i,'bel'],
+ [/Cosmopolitan|Superfrico|Momofuku|Ghost Donkey|Vesper|Chandelier/i,'cos'],[/Encore|Urth Caffe/i,'enc'],[/Wynn/i,'wyn'],[/Westgate/i,'wes'],[/Resorts World/i,'rwl'],[/Mandalay/i,'mdb'],[/Caesars/i,'cae'],[/Treasure Island|Breeze Bar/i,'ti'],
+ [/Hofbr/i,'hof'],[/Maggiano/i,'mag'],[/Dolby|Park MGM/i,'dol'],[/T-Mobile/i,'tmo'],[/Topgolf/i,'tg'],[/Palms/i,'palms'],[/Brooklyn Bowl|LINQ/i,'bb'],[/BrewDog/i,'bd'],[/Gilley/i,'gil'],[/Taco Bell/i,'tbc'],[/Hard Rock/i,'hrc'],
+ [/Ellis Island|Front Yard/i,'ell'],[/STRAT|Top of the World/i,'str'],[/Neon Museum/i,'neon'],[/Airport|Harry Reid/i,'air'],[/Sahara/i,'sah'],[/MGM Grand/i,'mgm'],[/Doyle/i,'doy'],[/Stirling/i,'stirl'],[/Tuscany/i,'tus']];
+const place=l=>{for(const [r,k] of PLRX)if(r.test(l||''))return k;return null};
+const HALLPL={A:'lvn',E:'lvn',L:'lvp',B:'lvc',C:'lvs',D:'lvs',NN:'lvw',EE:'lvw',RR:'lvw',M:'vex',X:'vex',H:'vex',Y:'vex',J:'ven',U:'pal',AAA:'fon',O:'fon',F:'fon',FF:'fon',FFF:'fon',G:'fon',CC:'ari',Z:'ari',DD:'ari',GG:'ari',UU:'ari',SS:'ari',II:'ari',AA:'ari',BB:'vda',JJ:'vda',MM:'bel',ZZ:'cos',YY:'cos',W:'enc',PP:'wyn',QQ:'wyn',P:'wyn',TT:'rwl',N:'wes'};
+const gmap=k=>`https://www.google.com/maps/dir/?api=1&destination=${PL[k][1]},${PL[k][2]}&travelmode=walking`;
+const fplan=(booth,exh)=>`https://exhibitors.ces.tech/8_0/floorplan_link.cfm?show_id=CES27&alt_entry=true&curr_pri=facility&booth=${encodeURIComponent(booth)}${exh?'&exhid='+encodeURIComponent(exh):''}`;
+
+const UK_CAT=['Доступність','Аксесуари','3D-друк','Агротех','Штучний інтелект','Аудіо','Б’юті-тех','Біотех','Блокчейн і цифрові активи','Хмарні сервіси','Комп’ютери','Будівництво й промисловість','Контент і розваги','Кібербезпека','Дрони','Освіта','Енергетика','Для бізнесу','Мода','Фінтех','Фітнес','Фуд-тех','Ігри й кіберспорт','Здоров’я','Домашні розваги й офісна техніка','Фото й зображення','Інвестиції','IoT і сенсори','Лайфстайл','Довголіття','Маркетинг і реклама','Зв’язок і 5G/6G','Для тварин','Квантові технології','Рітейл і e-commerce','Робототехніка','Розумні міста','Розумний дім і побутова техніка','Виробництво й постачання','Космос','Спорт','Стартапи','Стримінг','Логістика','Сталий розвиток','Подорожі','Авто й мобільність','Відео й дисплеї','XR і просторові обчислення'];
+const UK_PAV=['Передове виробництво','Аудіо й відео','C Space','Дизайн і постачання','Енергетика','Бізнес і AI','Eureka Park (стартапи)','Фуд-тех','Ігри й XR','Національні павільйони','Здоров’я','Health Hub','IoT','Лайфстайл','Мікромобільність','Роботи й компоненти','Розумний дім','Авто й мобільність'];
+const hallUk=s=>String(s||'').replace('Central Plaza & Silver 3','Central Plaza').replace(/Hospitality Suites/g,'приватні люкси').replace(/Meeting Rooms|Meeting Space/g,'переговорні').replace(/Level /g,'рівень ').replace('North Hall','North Hall (Північний)').replace('South Halls','South Halls (Південні)').replace('West Hall','West Hall (Західний)').replace('Central Hall','Central Hall (Центральний)');
+
+/* Власні пункти маршруту */
+const CUSTOM={
+ badge6:{d:6,a:450,b:490,pl:'ven',t:'Забрати бейдж',loc:'Venetian Hotel, вхід у Venetian Theater (з 7:30)',n:'Потрібні паспорт і QR-підтвердження реєстрації. Без бейджа в зали не пустять. Найзручніше — одразу в аеропорту після прильоту (багажна зона T1/T3, до 24:00), тоді цей пункт можна прибрати.'},
+ ve6:{d:6,a:600,b:840,pl:'vex',t:'Шоу-флор Venetian Expo: Eureka Park і Health Hub',loc:'Venetian Expo, рівень 1 Hall G та рівень 2',n:'Eureka Park — ~1200 стартапів і 40 національних павільйонів. Рівень 2 — здоров’я, розумний дім, beauty, food tech. О 14:00 — безкоштовні снеки й напої на запуску AI-шефа (стенд 51929).'},
+ ce6:{d:6,a:900,b:1080,pl:'lvc',t:'LVCC Central Hall: великі бренди й подарунки',loc:'LVCC, Central Hall',n:'Newegg (21345) — подарунки, Joby/Ulanzi (27540) — штампова гра, AV Access (27846), Bosch (22307) — шоу шефів, LG (21108), TCL (25008), Hisense (27300), Samsung (24141). Доїхати — Tech Express від Venetian Expo (Sands Ave).'},
+ nh7:{d:7,a:540,b:660,pl:'lvn',t:'LVCC North Hall: роботи й подарунки',loc:'LVCC, North Hall',n:'UniX AI (12506, капсула з призом), Neura Robotics (11522, подарунок за ваучер), Elephant Robotics (11235, подарунок за пост), Canaan (14726, пройти гру для розіграшу в пʼятницю), Unitree (13331), Dell (12512).'},
+ wh7:{d:7,a:705,b:930,pl:'lvw',t:'LVCC West Hall: автомобілі й мобільність',loc:'LVCC, West Hall та Diamond Lot',n:'Waymo (3741), NVIDIA і Bosch (3901), Qualcomm (4901), Caterpillar (4600), John Deere (4919), Kia (5319), Garmin (3541). О 15:30 — коктейлі від робота в Тайванському павільйоні (4577). Між West і Central/South — безкоштовний LVCC Loop.'},
+ sh8:{d:8,a:645,b:715,pl:'lvs',t:'LVCC South Halls: гаджети й лотерея',loc:'LVCC, South Halls 1–3',n:'Сотні компаній з Азії: аксесуари, зарядки, аудіо. CPS / Shenzhen Fluence (31645) — лотерейна машина з призами; PISEN (31102) — дрібні подарунки.'},
+ gv8:{d:8,a:780,b:960,pl:'lvn',t:'Друге коло: розіграші та подарунки',loc:'LVCC, North і Central Hall',n:'13:00–16:00 — фінальний розіграш Canaan (North Hall 14726). Newegg (Central 21345) — нові подарунки щодня.'},
+ sat9:{d:9,a:540,b:900,pl:'lvc',t:'Дозбір: повернутися до обраних стендів',loc:'LVCC або Venetian Expo',n:'Субота — найменше людей, експоненти охочіше показують і віддають залишки промо. Зали відкриті до 16:00, The Garden — до 15:00.'}
+};
+const DEFAULT=['c:badge6','s:cta-state-of-the-industry-address-and-warner-music-group-keynote','c:ve6','p:snack-and-drinks-with-an-ai-chef-press-launch-and-mixer-at-ces-2027','c:ce6','p:free-ces-dinner-ai-agents-at-scale-over-schnitzel',
+ 'c:nh7','c:wh7','p:2027-ces-intelligent-mobility-happy-hour-1-7-thur','p:free-ces-dinner-ai-agents-at-scale-over-italian-dinner','p:founders-and-friends-at-ces-2027',
+ 's:nasa-s-next-frontier-a-vision-for-2027-and-beyond','c:sh8','p:tuya-otto-ai-robot-maker-workshop-at-ces-2027','c:gv8','p:ces-and-agentics-foundation-mixer',
+ 'c:sat9','s:the-garden-outdoor-attendee-lounge-sponsored-by-nxp-4','p:ces-party-list-party-21st-annual'];
+
+/* Подарунки: id, назва, де, коли, місце на мапі, суть, кроки, посилання */
+const GIFTS=[
+ {id:'newegg',t:'Newegg — до 3 подарунків щодня',w:'LVCC Central Hall, стенд 21345',when:'Ср–Сб, щодня новий набір',pl:'lvc',booth:'21345',ex:'0013000001MeuIAAAZ',n:'За кожну дію — подарунок на вибір із двох, поки є запас.',s:['Підійти на стенд 21345','Дати відсканувати бейдж → подарунок 1','Зіграти в демо на стенді → подарунок 2','Сфотографуватися на стенді й опублікувати фото → подарунок 3','Наступного дня повторити — асортимент новий'],u:'https://www.newegg.com/insider/newegg-at-ces-2027-what-to-see-play-and-take-home'},
+ {id:'tuya',t:'Tuya — зібрати й забрати AI-робота OTTO',w:'LVCC Central Hall, стенд 23036',when:'Пт 8 січня, 12:00',pl:'lvc',booth:'23036',ex:'0013000001N9fVTAAZ',n:'Майстер-клас: збираєте робота і забираєте додому.',s:['Зареєструватися через форму','Взяти ноутбук і бейдж','Пт 12:00 — бути на стенді 23036 заздалегідь','Зібрати робота OTTO і забрати'],u:'https://forms.gle/55Q9bxtY9nTgHpEB6'},
+ {id:'canaan',t:'Canaan — фінальний розіграш',w:'LVCC North Hall, стенд 14726',when:'гра — будь-коли; розіграш Пт 8, 13:00–16:00',pl:'lvn',booth:'14726',ex:'001Pp00001vbD6hIAE',n:'Щоб потрапити в розіграш, треба пройти ігровий челендж на стенді.',s:['Підійти на стенд 14726 (Ср або Чт)','Пройти гру-челендж','Пт 13:00–16:00 — бути біля стенду на розіграші'],u:'https://exhibitors.ces.tech/8_0/exhibitor/exhibitor-details.cfm?exhid=001Pp00001vbD6hIAE'},
+ {id:'unix',t:'UniX AI — капсула з призом',w:'LVCC North Hall, стенд 12506',when:'Ср–Сб',pl:'lvn',booth:'12506',ex:'001Pp00000ddbMVIAY',n:'Призи: сумка, бирка для багажу або полароїд, який знімає робот. Потрібен LinkedIn у телефоні.',s:['Підійти на стенд 12506','Відсканувати QR','Підписатися на UniX AI у LinkedIn','Витягнути капсулу й забрати приз'],u:''},
+ {id:'joby',t:'Joby / Ulanzi — штампова гра',w:'LVCC Central Hall, стенд 27540',when:'Ср–Сб, поки є призи',pl:'lvc',booth:'27540',ex:'001Pp00001mia5KIAQ',n:'Одна спроба на людину.',s:['Взяти картку на стенді 27540','Штамп у зоні 1','Штамп у зоні 2','Штамп у зоні 3','Забрати приз-сюрприз'],u:'https://www.ulanzi.com/pages/joby-ulanzi-ces-2027'},
+ {id:'neura',t:'Neura Robotics — шапка, кубик Рубіка або сумка',w:'LVCC North Hall, стенд 11522',when:'Ср–Сб, поки є запас',pl:'lvn',booth:'11522',ex:'0014V000036qWHHQA2',n:'Подарунок за ваучер, один на людину.',s:['Заздалегідь: отримати ваучер на сторінці Neura (підписка)','Підійти на стенд 11522','Показати ваучер','Обрати подарунок'],u:'https://neura-robotics.com/giveaway-ces-2027-confirmation/'},
+ {id:'elephant',t:'Elephant Robotics — подарунок до 10-річчя',w:'LVCC North Hall, стенд 11235',when:'Ср–Сб',pl:'lvn',booth:'11235',ex:'0013A00001YWKaPQAX',n:'Подарунок за пост у соцмережах.',s:['Підійти на стенд 11235','Сфотографуватися на стенді','Опублікувати фото з позначкою @Elephant Robotics','Показати пост і забрати подарунок'],u:'https://americas.elephantrobotics.com/ces2027/'},
+ {id:'avaccess',t:'AV Access — подарунок за попередню реєстрацію',w:'LVCC Central Hall, стенд 27846',when:'Ср–Сб',pl:'lvc',booth:'27846',n:'Подарунок чекає на тих, хто зареєструвався заздалегідь.',s:['Заздалегідь: зареєструватися на сторінці AV Access','Підійти на стенд 27846','Назвати ім’я / показати реєстрацію','Забрати подарунок'],u:'https://community.avaccess.com/t/meet-av-access-at-ces-2027-visit-us-at-booth-27846/4691'},
+ {id:'cps',t:'CPS / Shenzhen Fluence — лотерейна машина',w:'LVCC South Halls, стенд 31645',when:'Ср–Сб',pl:'lvs',booth:'31645',ex:'0013000001KaNNqAAN',n:'Призи — кулери й аксесуари для робочого місця; забрати на місці. Частина умов мала грудневі дедлайни — перепитайте на стенді.',s:['Підійти на стенд 31645','Підписатися на їхні соцмережі','Зробити спробу в лотерейній машині','Забрати приз'],u:''},
+ {id:'pisen',t:'PISEN — дрібні подарунки й AI-робот iDOCK',w:'LVCC South Halls, стенд 31102',when:'Ср 6 січня з 12:00 (шоукейс)',pl:'lvs',booth:'31102',ex:'0013000001KYVK9AAP',n:'Анонсовані «fun freebies» і демо розумних зарядок.',s:['RSVP на Luma','Ср після 12:00 — стенд 31102','Забрати подарунок'],u:'https://luma.com/71z9a271'},
+ {id:'aichef',t:'Дегустація: запуск AI-шефа',w:'Venetian Expo, Halls A–D, стенд 51929',when:'Ср 6 січня, 14:00',pl:'vex',booth:'51929',ex:'001Pp00001Fi3sHIAR',n:'Живі кулінарні демо, дегустації, снеки й напої. Перша година — пріоритет для медіа й креаторів.',s:['RSVP на Luma','Ср 14:00 — стенд 51929','Скуштувати й забрати напій'],u:'https://luma.com/evnq1ew1'},
+ {id:'taiwan',t:'Коктейлі від робота: Тайванський павільйон',w:'LVCC West Hall, стенд 4577',when:'Ср 6 і Чт 7 січня, 15:30',pl:'lvw',booth:'4577',n:'Безкоштовні напої від робота-бармена і вісім тайванських компаній з мобільності. Дві окремі реєстрації — на кожен день.',s:['RSVP на середу','RSVP на четвер','15:30 — стенд 4577','Забрати коктейль'],u:'https://luma.com/n305zpks'},
+ {id:'dinners',t:'Безкоштовні вечері «Free CES Dinner»',w:'Hofbräuhaus (Ср) і Maggiano’s (Чт)',when:'Ср 6 і Чт 7 січня, 18:00',pl:'hof',n:'Вечеря за рахунок організаторів; за столом — AI-інженери, можна просто слухати.',s:['RSVP на середу (Hofbräuhaus)','RSVP на четвер (Maggiano’s)','Ср 18:00 — Hofbräuhaus','Чт 18:00 — Maggiano’s'],u:'https://luma.com/agentics-cvb6'},
+ {id:'garden',t:'The Garden — безкоштовні сік і кава зранку',w:'LVCC Central Plaza',when:'Ср–Пт 8:30–18:00, Сб до 15:00',pl:'lvp',n:'Зовнішній лаунж від NXP: жива музика, сік і кава зранку; пиво з 15:00 — за гроші.',s:['Зайти зранку по каву й сік'],u:''},
+ {id:'techquila',t:'techquila: відкритий бар і Taco Bell',w:'Taco Bell Cantina (Strip)',when:'Чт 7 січня, 22:00',pl:'tbc',n:'Відкритий бар, скільки завгодно Taco Bell, DJ і роздачі подарунків.',s:['RSVP на Luma','Чт 22:00 — Taco Bell Cantina'],u:'https://luma.com/7ivvrsck'},
+ {id:'bosch',t:'Bosch Culinary TV Masters',w:'LVCC Central Hall, стенд 22307',when:'Ср–Сб',pl:'lvc',booth:'22307',ex:'0013000000k52rTAAQ',n:'Зіркові шефи Jet Tila і Marcel Vigneron готують на стенді — інколи дають скуштувати.',s:['Підійти на стенд 22307 під час шоу'],u:''},
+ {id:'tcl',t:'TCL — онлайн-розіграш двох телевізорів',w:'онлайн',when:'заявка до Вт 5 січня, 17:59 PST',pl:null,n:'Розіграш 6 січня о 12:00 PST. Такі розіграші часто лише для США — перевірте умови.',s:['Перевірити умови участі','Подати заявку до дедлайну'],u:'https://us.tcl.com/pages/ces'},
+ {id:'pawpulse',t:'PawPulse — розумний нашийник',w:'Eureka Park, стенд 60445',when:'запис 6–16 січня',pl:'vex',n:'Лише для резидентів США 18+. Іноземці виграти не можуть.',s:['Лише подивитися на стенді'],u:'https://www.pawpulse.ai/ces-giveaway'},
+ {id:'ozi',t:'POND Winder і OZI Sleep — онлайн-розіграші',w:'онлайн',when:'до 9 і 10 січня',pl:null,n:'Шкатулки для годинників і трекер сну. Переважно для резидентів США.',s:['Перевірити правила'],u:'https://ozisleep.com/pages/ces-giveaway'}
+];
+
+/* Реєстрації: окремі (не вечірки) + рекомендовані безкоштовні вечірки */
+const REGX=[
+ {id:'g:avaccess',t:'AV Access — попередня реєстрація на подарунок',when:'до виставки',u:'https://community.avaccess.com/t/meet-av-access-at-ces-2027-visit-us-at-booth-27846/4691',n:'Подарунок на стенді 27846.'},
+ {id:'g:neura',t:'Neura Robotics — ваучер на подарунок',when:'до візиту на стенд',u:'https://neura-robotics.com/giveaway-ces-2027-confirmation/',n:'Ваучер показати на стенді 11522.'},
+ {id:'g:tcl',t:'TCL — онлайн-розіграш телевізорів',when:'до Вт 5 січня, 17:59 PST',u:'https://us.tcl.com/pages/ces',n:'Спершу перевірити, чи можна не резидентам США.'}
+];
+const REC=['the-worlds-best-seat-mercedes-benz-and-dolby','pisen-ces-2027-networking-and-product-showcase','snack-and-drinks-with-an-ai-chef-press-launch-and-mixer-at-ces-2027','2027-ces-intelligent-mobility-happy-hour','free-ces-dinner-ai-agents-at-scale-over-schnitzel','ces-2027-after-hours-at-topgolf-qt-group-and-iar','dinner-and-drinks-at-the-tavern-with-higgsfield','robotiq-and-friends-ces-2027-happy-hour','meet-the-home-assistant-team-2027',
+ '2027-ces-intelligent-mobility-happy-hour-1-7-thur','samba-ces-send-off-happy-hour','free-ces-dinner-ai-agents-at-scale-over-italian-dinner','the-vergecast-live-at-ces-2027','tech-on-ice','founders-and-friends-at-ces-2027','techquila-by-atmosphere-tv',
+ 'tuya-otto-ai-robot-maker-workshop-at-ces-2027','ces-and-agentics-foundation-mixer','ces-party-list-party-21st-annual'];
+const REGST=[['','Треба зареєструватися'],['sent','Заявку подано'],['ok','Підтверджено'],['no','Не йду']];
+
+const ZONES=[
+ ['LVCC Central Hall','Кампус LVCC','Найбільші бренди: телевізори, аудіо, ігри, розумний дім. LG, TCL, Hisense, Samsung, Bosch, Newegg. Тут CES Creator Space.'],
+ ['LVCC North Hall','Кампус LVCC','Роботи, гуманоїди, Physical AI, енергетика. Unitree, UniX AI, Neura, Elephant Robotics, Canaan, Dell, Siemens.'],
+ ['LVCC West Hall і Diamond Lot','Кампус LVCC','Автомобілі, автономний транспорт: Waymo, NVIDIA, Qualcomm, Bosch, Caterpillar, John Deere, Kia, Mercedes-Benz. Зал Great Minds (W232).'],
+ ['LVCC South Halls 1–3','Кампус LVCC','Виробники й постачальники, аксесуари, гаджети, багато компаній з Китаю, Тайваню, Кореї.'],
+ ['Venetian Expo, рівень 1 — Eureka Park','Кампус Venetian','~1200 стартапів і ~40 національних павільйонів (Hall G). Startup Stage, конкурс пітчів CTA Foundation (Чт 14:00).'],
+ ['Venetian Expo, рівень 2','Кампус Venetian','Здоров’я (CES Health Hub), wearables, розумний дім, beauty, food tech, AgeTech. ECOVACS, Husqvarna, AARP, L’Oréal.'],
+ ['CES Foundry','Fontainebleau, рівень 4 · 6–8 січня','AI і квантові технології: keynote Qualcomm (Ср 10:40), безкоштовні hands-on лаби NVIDIA, демо IBM, D-Wave, IonQ.'],
+ ['C Space','ARIA · 6–8 січня','Реклама, медіа й розваги: keynote WPP і Take-Two, Variety Entertainment Summit, панель з Tom Morello.'],
+ ['Sphere','біля Venetian (пішохідний міст)','Lenovo Tech World — Ср 17:00, окремий квиток.'],
+ ['Hospitality Suites','Wynn, Encore, ARIA, Bellagio, Cosmopolitan','Закриті шоуруми Google, Samsung, Meta, Boston Dynamics, Oura — зазвичай лише за попереднім записом.']
+];
+const STARS=[
+ ['Angel Reese (WNBA) і Kevin Garnett (NBA)','стенд ECOVACS, Venetian Expo 51423',''],
+ ['Sir Nick Faldo (гольф)','стенд Husqvarna, Venetian Expo 51916',''],
+ ['Martha Stewart','AgeTech Collaborative від AARP, Venetian Expo 53423',''],
+ ['Jet Tila і Marcel Vigneron (шефи)','стенд Bosch, LVCC Central Hall 22307','увесь тиждень'],
+ ['will.i.am','сесія «Problem Solvers», ARIA, Joshua 9','Ср 6, 16:00'],
+ ['Tom Morello (Rage Against the Machine)','панель «Music at the Crossroads», ARIA, Mariposa 5','Чт 7, 11:00'],
+ ['Deadmau5, Lindsey Stirling, David Beckham, Alex Morgan','Lenovo Tech World, Sphere (окремий квиток)','Ср 6, 17:00'],
+ ['Jim Gaffigan, Boston Rob, Jozy Altidore','Variety Entertainment Summit, C Space (ARIA)','див. розклад'],
+ ['Brian Brushwood (ведучий)','конкурс пітчів CTA Foundation, Venetian Expo Hall G','Чт 7, 14:00']
+];
+const HOURS={5:[['Виставка','закрита'],['Конференції','10:00–17:00'],['C Space','9:00–18:00']],6:[['Виставка','10:00–18:00'],['Конференції','9:00–17:00'],['C Space','9:00–18:00'],['CES Foundry','10:00–18:00']],7:[['Виставка','9:00–18:00'],['Конференції','9:00–17:00'],['C Space','9:00–18:00'],['CES Foundry','9:00–18:00']],8:[['Виставка','9:00–18:00'],['Конференції','9:00–17:00'],['C Space','9:00–18:00'],['CES Foundry','9:00–18:00']],9:[['Виставка','9:00–16:00'],['Конференції','немає'],['C Space і Foundry','закриті']]};
+const TIPS={5:'Виставка ще закрита. Ввечері — keynote Waymo (Venetian Palazzo) і шоу Mercedes-Benz × Dolby у Park MGM (21:00, за RSVP).',6:'Перший день — найбільше людей. Keynote CTA о 8:30: черга з ~7:30. Ввечері — безкоштовна вечеря в Hofbräuhaus.',7:'Найнасиченіший день. Увечері на вибір: вечеря в Maggiano’s, Founders + Friends, хокей Tech on Ice, techquila о 22:00.',8:'Останній повний день. Tuya о 12:00, розіграш Canaan 13–16. Shark Tank шукає винахідників: браслет 9:00–11:00, Venetian Expo.',9:'Короткий день до 16:00. Ввечері — 21-ша вечірка CES Party List.'};
+const INFO=[
+ ['Бейдж','Забрати до входу: паспорт + QR-підтвердження. Аеропорт Harry Reid (багажна зона T1 і T3): Нд 3 січня з 12:00, Пн–Ср 7:00–24:00, Чт 7:00–19:00. LVCC (Central Hall 2, South Hall 1–2, West Hall 4): 7:30–18:00. Також у готелях Venetian, Wynn, Westgate, Fontainebleau, ARIA, MGM Grand.'],
+ ['Пропуски','Standard Pass: виставка, усі keynote, Great Minds і частина сесій (у розкладі — без позначки Premium). Premium Pass: усі сесії. Lenovo у Sphere — окремий квиток.'],
+ ['Безкоштовний транспорт','Шатли від офіційних готелів до LVCC і Venetian Expo. Tech Express (маршрут 9): LVCC Central Plaza ↔ Venetian Expo (Sands Ave). C Space Shuttle (маршрут 7) до ARIA, Ср–Пт. LVCC Loop — безкоштовний тунель між West і Central/South Halls.'],
+ ['Платний транспорт','Монорейка до LVCC. Vegas Loop: LVCC ↔ Encore, Fontainebleau, Resorts World, Westgate. Uber/Lyft — у спеціальних зонах; таксі ввечері — довгі черги.'],
+ ['Як збирати подарунки','Бейдж із QR — ваш «квиток»: більшість стендів дають подарунок за сканування, підписку або пост. Тримайте в телефоні залогінені Instagram, LinkedIn і X, заряджений павербанк і вільну сумку. Найкращі роздачі — зранку, поки не скінчився запас.'],
+ ['Застосунок CES','Встановіть до поїздки: мапа з «синьою точкою» всередині залів, розклад, обрані стенди, час очікування шатлів.'],
+ ['Що взяти','Зручне взуття (10–15 км на день), шар одягу: у залах прохолодно, надворі ~14 °C. Без валізи на колесах. Павербанк.'],
+ ['Після CES','Нд 10 січня — Лас-Вегаський марафон, дороги перекривають. Якщо летите в неділю — виїжджайте в аеропорт заздалегідь.']
+];
+
+let S=[],P=[],E=[],UK={},META={halls:{},cats:[],pavs:[],countries:[]};
+const blank=()=>({v:2,picks:{},done:{},chk:{},reg:{},init:false,upd:0});
+let st=blank();
+let day=+(localStorage.getItem('ces27day')||6);if(!DN[day])day=6;
+const saveLocal=()=>{try{localStorage.setItem('ces27state',JSON.stringify(st))}catch(e){}};
+const changed=()=>{st.upd=Date.now();saveLocal();queueSync()};
+
+function item(id){
+ const k=id[0],key=id.slice(2);
+ if(k==='c'){const c=CUSTOM[key];return c&&{id,k,d:c.d,a:c.a,b:c.b,t:c.t,loc:c.loc,n:c.n,pl:c.pl}}
+ if(k==='s'){const s=S.find(x=>x[9]===key);if(!s)return null;const [a,b]=span(s[1]);const u=UK[id];return {id,k,d:s[0],a,b,t:u?u[0]:s[3],en:u?s[3]:'',n:u?u[1]:s[6],enN:u?s[6]:'',loc:s[2],paid:s[5],url:'https://www.ces.tech/schedule/'+s[9]+'/',pl:place(s[2])}}
+ if(k==='p'){const p=P.find(x=>x[8]===key);if(!p)return null;const u=UK[id];return {id,k,d:p[0],a:p[1],b:p[2]||p[1]+120,t:u?u[0]:p[3],en:u?p[3]:'',n:u?u[1]:p[5],enN:u?p[5]:'',loc:p[4],acc:p[6],url:p[7],pl:place(p[3]+' '+p[4])}}
+ return null;
+}
+const enBlock=(en,enN)=>en?`<details class="en"><summary>Оригінал англійською</summary><p><b>${esc(en)}</b></p>${enN?`<p>${esc(enN)}</p>`:''}</details>`:'';
+const pickDay=id=>id[0]==='e'?st.picks[id].day:item(id)?.d;
+const routeItems=d=>Object.keys(st.picks).filter(id=>id[0]!=='e').map(item).filter(x=>x&&x.d===d).sort((x,y)=>x.a-y.a);
+const booths=d=>Object.keys(st.picks).filter(id=>id[0]==='e'&&st.picks[id].day===d).map(id=>E.find(e=>e[0]===id.slice(2))).filter(Boolean);
+const hallName=c=>hallUk(META.halls[c]||c||'Без залу');
+const wasBtn=id=>`<button class="was ${st.done[id]?'on':''}" data-was="${esc(id)}" aria-pressed="${st.done[id]?'true':'false'}">${st.done[id]?'✓ Був':'Був'}</button>`;
+const regLabel=id=>{const v=st.reg[id];if(v==null)return '';const o=REGST.find(x=>x[0]===v);return o?` · <span class="st-${v||'todo'}">${esc(o[1])}</span>`:''};
+
+function toggle(id,d){if(st.picks[id])delete st.picks[id];else st.picks[id]={day:d||day};changed();renderAll()}
+function renderDays(){
+ $('days').innerHTML=[5,6,7,8,9].map(d=>{const n=Object.keys(st.picks).filter(id=>pickDay(id)===d).length;return `<button data-d="${d}" class="${day===d?'on':''}">${DS[d]}${n?`<small>${n}</small>`:''}</button>`}).join('');
+}
+function renderRoute(){
+ const d=day;$('rTitle').textContent='Маршрут: '+DN[d];
+ const its=routeItems(d);
+ let h='',prev=null,n=0;
+ for(const x of its){
+  const c=camp(x.loc);n++;
+  if(prev){const g=x.a-prev.b,pc=camp(prev.loc);
+   const flex=(x.b-x.a>=150)||(prev.b-prev.a>=150);
+   if(g<0&&!flex)h+=`<li class="gap w">Накладка з попереднім пунктом на ${-g} хв — оберіть одне.</li>`;
+   else if(g<0);
+   else if(pc!==c&&c!=='other'&&pc!=='other'&&g<30)h+=`<li class="gap w">Переїзд ${esc(CAMP[pc])} → ${esc(CAMP[c])}: закладіть 20–30 хв, а є лише ${g}.</li>`;
+   else if(pc!==c&&c!=='other'&&pc!=='other')h+=`<li class="gap">Переїзд ${esc(CAMP[pc])} → ${esc(CAMP[c])}, є ${g} хв.</li>`;}
+  h+=`<li class="${st.done[x.id]?'done':''}"><div class="tm">${fmt(x.a)}<small>до ${fmt(x.b)}</small></div><div><div class="ttl"><span class="num">${n}</span>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</div><div class="meta">${chip(c)}${esc(x.loc)}${x.paid?' · <span class="pd">Premium</span>':''}${x.k==='p'?' · '+esc(x.acc||'RSVP'):''}${regLabel(x.id)}${x.pl?` · <a href="${gmap(x.pl)}" target="_blank" rel="noopener">як дійти</a>`:''}</div>${x.n?`<div class="note">${esc(x.n)}</div>`:''}${enBlock(x.en,x.enN)}</div><div class="btns">${wasBtn(x.id)}<button class="x" data-rm="${esc(x.id)}" aria-label="Прибрати з маршруту">✕</button></div></li>`;
+  prev=x.b>(prev?.b??0)?x:prev;
+ }
+ $('rList').innerHTML=h||'<li class="empty">На цей день нічого не заплановано. Додайте пункти з розкладу, вечірок або експонентів.</li>';
+ const bs=booths(d);
+ const g={};bs.forEach(e=>{const k=hallName(e[3].split('|')[0]);(g[k]=g[k]||[]).push(e)});
+ $('rBooths').innerHTML=bs.length?`<h3 style="margin-top:22px">Стенди цього дня (${bs.length})</h3>`+Object.keys(g).sort().map(k=>`<p style="margin:10px 0 2px;font-weight:600">${esc(k)}</p><ul class="list nt">${g[k].map(e=>{const id='e:'+e[0];return `<li class="${st.done[id]?'done':''}"><div><span class="ttl">${esc(e[1])}</span> <span class="meta">стенд ${esc(e[2]||'—')}${e[2]?` · <a href="${fplan(e[2].split(',')[0].trim(),e[0])}" target="_blank" rel="noopener">план залу</a>`:''}</span></div><div class="btns">${wasBtn(id)}<button class="x" data-rm="${esc(id)}" aria-label="Прибрати">✕</button></div></li>`}).join('')}</ul>`).join(''):'';
+ const hr=HOURS[d]||[];
+ $('daySide').innerHTML=`<h3>${DN[d]}</h3><dl>${hr.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p style="margin:12px 0 0;font-size:15px">${esc(TIPS[d]||'')}</p><p class="meta" style="margin-top:12px">Пунктів: ${its.length}, стендів: ${bs.length}, відвідано: ${its.concat(bs.map(e=>({id:'e:'+e[0]}))).filter(x=>st.done[x.id]).length}. Час — PST (Лас-Вегас).</p>`;
+ renderStats();
+}
+function renderStats(){
+ $('nPk').textContent=Object.keys(st.picks).length;
+ $('nDone').textContent=Object.keys(st.done).filter(k=>st.done[k]&&!k.startsWith('g:')).length;
+ $('nGift').textContent=GIFTS.filter(g=>st.done['g:'+g.id]).length;
+ $('nReg').textContent=regList().filter(r=>!st.reg[r.id]).length;
+}
+
+function renderGifts(){
+ const hide=$('gHide').checked;
+ $('gList').innerHTML=GIFTS.filter(g=>!(hide&&st.done['g:'+g.id])).map(g=>{const gid='g:'+g.id,dn=st.done[gid];const ok=g.s.filter((_,i)=>st.chk[g.id+':'+i]).length;
+  return `<article class="gift ${dn?'done':''}"><h3>${dn?'✓ ':''}${esc(g.t)}</h3><div class="meta">${esc(g.w)} · ${esc(g.when)}</div><p style="font-size:15px;margin:6px 0 0">${esc(g.n)}</p>
+  <ol>${g.s.map((s,i)=>{const k=g.id+':'+i,on=!!st.chk[k];return `<li><input type="checkbox" id="ck-${esc(k)}" data-chk="${esc(k)}" ${on?'checked':''}><label for="ck-${esc(k)}" class="${on?'chk-on':''}">${esc(s)}</label></li>`}).join('')}</ol>
+  <div class="row"><button class="was ${dn?'on':''}" data-was="${esc(gid)}">${dn?'✓ Отримав':'Отримав'}</button>${g.pl?`<button data-gmap="${esc(g.id)}">На мапі</button>`:''}${g.u?`<a href="${esc(g.u)}" target="_blank" rel="noopener">Сторінка / реєстрація</a>`:''}${g.booth?`<a href="${fplan(g.booth,g.ex)}" target="_blank" rel="noopener">План залу</a>`:''}<span class="prog">${ok}/${g.s.length}</span></div></article>`}).join('');
+}
+function renderStatic(){
+ $('zList').innerHTML=ZONES.map(z=>`<div class="card"><h3>${esc(z[0])}</h3><div class="meta">${esc(z[1])}</div><p>${esc(z[2])}</p></div>`).join('');
+ $('cList').innerHTML=STARS.map(s=>`<tr><td><b>${esc(s[0])}</b></td><td>${esc(s[1])}</td><td>${esc(s[2])}</td></tr>`).join('');
+ $('iList').innerHTML=INFO.map(z=>`<div class="card"><h3>${esc(z[0])}</h3><p>${esc(z[1])}</p></div>`).join('');
+}
+function regList(){
+ const ids=new Set(REC.map(s=>'p:'+s));
+ Object.keys(st.picks).forEach(id=>{if(id[0]==='p'&&item(id)?.url)ids.add(id)});
+ const ps=[...ids].map(item).filter(Boolean).sort((a,b)=>a.d-b.d||a.a-b.a);
+ return REGX.map(r=>({...r,k:'g'})).concat(ps);
+}
+function renderRegs(){
+ const f=$('rgF').value;
+ const r=regList().filter(x=>{const v=st.reg[x.id]||'';return !f||(f==='todo'?v==='':v===f)});
+ $('rgList').innerHTML=r.map(x=>{const v=st.reg[x.id]||'';const when=x.k==='g'?x.when:`${DS[x.d]}, ${fmt(x.a)}`;const inR=x.k!=='g'&&st.picks[x.id];
+  return `<tr><td>${esc(when)}</td><td><b>${esc(x.t)}</b><div class="meta">${x.k==='g'?esc(x.n):esc(x.loc)+(x.acc?' · '+esc(x.acc):'')}</div>${x.k!=='g'?`<button class="add ${inR?'on':''}" data-add="${esc(x.id)}" style="margin-top:6px;font-weight:500">${inR?'✓ у маршруті':'+ у маршрут'}</button>`:''}</td><td>${(x.u||x.url)?`<a href="${esc(x.u||x.url)}" target="_blank" rel="noopener">Відкрити форму</a>`:'—'}</td><td><select data-reg="${esc(x.id)}" aria-label="Статус реєстрації" class="st-${v||'todo'}">${REGST.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Нічого не знайдено.</td></tr>';
+}
+
+function renderSched(){
+ const d=+$('sDay').value,c=$('sCamp').value,ty=$('sType').value,tp=$('sTopic').value,fr=$('sFree').checked,q=$('sQ').value.trim().toLowerCase();
+ const r=S.filter(s=>{if(d&&s[0]!==d)return false;if(c&&camp(s[2])!==c)return false;if(ty&&(ty==='demo'?s[7]:s[7]!==ty))return false;if(tp&&!s[4].split('|').includes(tp))return false;if(fr&&s[5])return false;if(q){const u=UK['s:'+s[9]];if(!(s[3]+' '+s[6]+' '+s[8]+' '+s[4]+' '+(u?u.join(' '):'')).toLowerCase().includes(q))return false}return true}).sort((x,y)=>x[0]-y[0]||toMin(x[1])-toMin(y[1]));
+ $('sCount').textContent=`Знайдено: ${r.length}`;
+ $('sList').innerHTML=r.slice(0,250).map(s=>{const id='s:'+s[9],on=st.picks[id],u=UK[id];const [a,b]=span(s[1]);return `<li class="${st.done[id]?'done':''}"><div class="tm">${d?'':DS[s[0]]+'<br>'}${fmt(a)}<small>до ${fmt(b)}</small></div><div><a class="ttl" href="https://www.ces.tech/schedule/${esc(s[9])}/" target="_blank" rel="noopener">${esc(u?u[0]:s[3])}</a><div class="meta">${chip(camp(s[2]))}${esc(s[2])}${s[7]?' · '+esc(s[7]==='Conference'?'сесія':s[7]==='Event'?'подія':s[7]):' · демо'}${s[8]?' · '+esc(s[8]):''}${s[5]?' · <span class="pd">Premium</span>':''}</div><p>${esc(u?u[1]:s[6])}</p>${u?enBlock(s[3],s[6]):''}</div><button class="add ${on?'on':''}" data-add="${esc(id)}" aria-label="${on?'Прибрати з маршруту':'Додати в маршрут'}">${on?'✓':'+'}</button></li>`}).join('')+(r.length>250?'<li class="empty">Показано перші 250 — уточніть фільтри.</li>':'');
+}
+function renderParties(){
+ const d=+$('pDay').value,a=$('pAcc').value,q=$('pQ').value.trim().toLowerCase();
+ const r=P.filter(p=>{if(d&&p[0]!==d)return false;if(a&&p[6]!==a)return false;if(q){const u=UK['p:'+p[8]];if(!(p[3]+' '+p[4]+' '+p[5]+' '+(u?u.join(' '):'')).toLowerCase().includes(q))return false}return true});
+ $('pCount').textContent=`Знайдено: ${r.length}`;
+ $('pList').innerHTML=r.map(p=>{const id='p:'+p[8],on=st.picks[id],u=UK[id];return `<li class="${st.done[id]?'done':''}"><div class="tm">${d?'':DS[p[0]]+'<br>'}${fmt(p[1])}${p[2]?`<small>до ${fmt(p[2])}</small>`:''}</div><div><span class="ttl">${esc(u?u[0]:p[3])}</span><div class="meta">${chip(camp(p[4]))}${esc(p[4])} · ${esc(p[6]||'уточнюється')}${p[7]?` · <a href="${esc(p[7])}" target="_blank" rel="noopener">RSVP</a>`:''}${regLabel(id)}</div><p>${esc(u?u[1]:p[5])}</p>${u?enBlock(p[3],p[5]):''}</div><button class="add ${on?'on':''}" data-add="${esc(id)}" aria-label="${on?'Прибрати з маршруту':'Додати в маршрут'}">${on?'✓':'+'}</button></li>`}).join('');
+}
+let eLim=40;
+function renderExh(){
+ const q=$('eQ').value.trim().toLowerCase(),h=$('eHall').value,c=$('eCat').value,p=$('ePav').value,ct=$('eCty').value,mine=$('eMine').checked;
+ const r=E.filter(e=>(!h||e[3].split('|').includes(h))&&(!c||e[5].split('|').includes(c))&&(!p||e[6].split('|').includes(p))&&(!ct||e[7]===ct)&&(!mine||st.picks['e:'+e[0]])&&(!q||(e[1]+' '+e[4]).toLowerCase().includes(q)));
+ $('eCount').textContent=`Знайдено: ${r.length}`;
+ $('eList').innerHTML=r.slice(0,eLim).map(e=>{const id='e:'+e[0],on=st.picks[id];const halls=[...new Set(e[3].split('|').filter(Boolean).map(hallName))].join(' / ');const cats=e[5].split('|').filter(Boolean).map(i=>UK_CAT[i]||META.cats[i]).filter(Boolean).slice(0,4).join(', ');const b1=(e[2]||'').split(',')[0].trim();
+  return `<li class="${st.done[id]?'done':''}"><div><a class="ttl" href="https://exhibitors.ces.tech/8_0/exhibitor/exhibitor-details.cfm?exhid=${esc(e[0])}" target="_blank" rel="noopener">${esc(e[1])}</a><div class="meta">${halls?chip(camp(META.halls[e[3].split('|')[0]]||''))+esc(halls):''}${e[2]?' · стенд '+esc(e[2]):''}${e[7]!==''&&e[7]!=null?' · '+esc(META.countries[e[7]]||''):''}${b1&&/\d/.test(b1)?` · <a href="${fplan(b1,e[0])}" target="_blank" rel="noopener">план залу</a>`:''}</div>${e[4]?`<p>${esc(e[4])}</p>`:''}${cats?`<div class="meta">${esc(cats)}</div>`:''}</div><div class="btns">${on?`<select data-eday="${esc(id)}" aria-label="День візиту">${[6,7,8,9].map(d=>`<option value="${d}" ${on.day===d?'selected':''}>${DS[d]}</option>`).join('')}</select>${wasBtn(id)}`:''}<button class="add ${on?'on':''}" data-add="${esc(id)}" aria-label="${on?'Прибрати':'Додати до моїх стендів'}">${on?'✓':'+'}</button></div></li>`}).join('');
+ $('eMore').style.display=r.length>eLim?'':'none';
+}
+
+/* ---------- Мапа ---------- */
+let map=null,mLayer=null,meMarker=null,tileUrl='';
+function initMap(){
+ if(map)return true;
+ if(!window.L){$('mapMsg').textContent='Мапа не завантажилась — перевірте інтернет.';return false}
+ tileUrl='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+ map=L.map('map',{scrollWheelZoom:false,tap:true}).setView([36.118,-115.163],14);
+ L.tileLayer(tileUrl,{maxZoom:19,crossOrigin:true,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ mLayer=L.layerGroup().addTo(map);
+ map.on('locationfound',e=>{if(meMarker)meMarker.remove();meMarker=L.marker(e.latlng,{icon:L.divIcon({className:'pin me',html:'<span></span>',iconSize:null}),zIndexOffset:1000}).addTo(map).bindPopup('Ви тут');$('mapMsg').textContent=''});
+ map.on('locationerror',()=>{$('mapMsg').textContent='Не вдалося визначити місце — дозвольте геолокацію.'});
+ return true;
+}
+const pin=(k,label,cls,html)=>{const p=PL[k];return L.marker([p[1],p[2]],{icon:L.divIcon({className:'pin '+(cls||''),html:`<span>${esc(label)}</span>`,iconSize:null}),title:p[0]}).bindPopup(`<b>${esc(p[0])}</b>${html||''}<div style="margin-top:6px"><a href="${gmap(k)}" target="_blank" rel="noopener">Прокласти маршрут пішки</a></div>`)};
+let popFor=null;
+function renderMap(){
+ if(!map)return;
+ mLayer.clearLayers();
+ const mode=$('mMode').value,pts=[];let opened=null;
+ if(mode==='route'){
+  const its=routeItems(day),by={},seq=[];
+  its.forEach((x,i)=>{if(!x.pl)return;(by[x.pl]=by[x.pl]||[]).push([i+1,x]);seq.push(x.pl)});
+  booths(day).forEach(e=>{const k=HALLPL[e[3].split('|')[0]];if(k)(by[k]=by[k]||[]).push(['•',{t:e[1]+' — стенд '+(e[2]||'—'),a:null,id:'e:'+e[0]}])});
+  for(const k in by){const arr=by[k];const nums=arr.filter(v=>v[0]!=='•').map(v=>v[0]);const nb=arr.length-nums.length;
+   const label=(nums.join(', ')||'')+(nb?(nums.length?' +':'')+nb+' ст.':'');
+   const html=`<ol style="list-style:none;padding:0">${arr.map(([n,x])=>`<li>${n==='•'?'•':n+'.'} ${x.a!=null?fmt(x.a)+' ':''}${st.done[x.id]?'✓ ':''}${esc(x.t)}</li>`).join('')}</ol>`;
+   pin(k,label,'',html).addTo(mLayer);pts.push([PL[k][1],PL[k][2]])}
+  const line=seq.filter((k,i)=>k!==seq[i-1]).map(k=>[PL[k][1],PL[k][2]]);
+  if(line.length>1)L.polyline(line,{color:'#0b5d63',weight:3,dashArray:'6 6',opacity:.8}).addTo(mLayer);
+  $('mapMsg').textContent=its.length?`${DN[day]}: ${its.length} пунктів${its.some(x=>!x.pl)?' (деякі без точної адреси — адресу надсилають після RSVP)':''}`:`${DN[day]}: маршрут порожній`;
+ }else if(mode==='gifts'){
+  const by={};GIFTS.forEach(g=>{if(g.pl)(by[g.pl]=by[g.pl]||[]).push(g)});
+  for(const k in by){const arr=by[k];const left=arr.filter(g=>!st.done['g:'+g.id]).length;
+   const m=pin(k,`🎁 ${left}/${arr.length}`,'g',`<ol style="list-style:none;padding:0">${arr.map(g=>`<li>${st.done['g:'+g.id]?'✓ ':''}<b style="font-size:14px">${esc(g.t)}</b><br><span style="color:#666">${esc(g.w)} · ${esc(g.when)}</span></li>`).join('')}</ol>`).addTo(mLayer);
+   if(popFor&&arr.some(g=>g.id===popFor))opened=m;pts.push([PL[k][1],PL[k][2]])}
+  $('mapMsg').textContent='Число — скільки подарунків ще не забрано.';
+ }else{
+  for(const k in PL){pin(k,PL[k][0].split(' (')[0],'v').addTo(mLayer);pts.push([PL[k][1],PL[k][2]])}
+  $('mapMsg').textContent='';
+ }
+ if(pts.length)map.fitBounds(pts,{padding:[40,40],maxZoom:16});
+ if(opened){opened.openPopup();popFor=null}
+}
+
+/* ---------- Синхронізація через GitHub Gist ---------- */
+const GH='https://api.github.com',TK='ces27token',GI='ces27gist',GDESC='ces2027-planner',GFILE='ces2027.json';
+let syncT=null,syncing=false;
+const tok=()=>localStorage.getItem(TK)||'';
+function syncMsg(t,cls){$('syncSt').textContent=t;$('syncTop').textContent=t}
+async function gh(path,opt={}){
+ const r=await fetch(GH+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok(),...(opt.body?{'Content-Type':'application/json'}:{})}});
+ if(!r.ok){const e=new Error(r.status===401?'токен недійсний або прострочений':r.status===404?'не знайдено':'GitHub відповів '+r.status);e.status=r.status;throw e}
+ return r.status===204?null:r.json();
+}
+async function findGist(){
+ const id=localStorage.getItem(GI);if(id)return id;
+ for(let p=1;p<=10;p++){const l=await gh('/gists?per_page=100&page='+p);const g=l.find(x=>x.description===GDESC&&x.files&&x.files[GFILE]);if(g){localStorage.setItem(GI,g.id);return g.id}if(l.length<100)break}
+ return null;
+}
+async function pull(){
+ let id=await findGist();if(!id)return null;
+ let g;try{g=await gh('/gists/'+id)}catch(e){if(e.status===404){localStorage.removeItem(GI);id=await findGist();if(!id)return null;g=await gh('/gists/'+id)}else throw e}
+ const f=g.files[GFILE];if(!f)return null;
+ const txt=f.truncated?await (await fetch(f.raw_url)).text():f.content;
+ return JSON.parse(txt);
+}
+async function push(){
+ const body={description:GDESC,files:{[GFILE]:{content:JSON.stringify(st)}}};
+ const id=localStorage.getItem(GI)||await findGist();
+ if(id)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify(body)});
+ else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({...body,public:false})});localStorage.setItem(GI,g.id)}
+}
+async function sync(){
+ if(!tok()){syncMsg('вимкнена');return}
+ if(syncing){queueSync();return}
+ syncing=true;syncMsg('синхронізую…');
+ try{
+  const r=await pull();
+  if(r&&r.picks&&(r.upd||0)>(st.upd||0)){st=Object.assign(blank(),r);saveLocal();renderAll()}
+  else if(!r||(r.upd||0)<(st.upd||0))await push();
+  syncMsg('синхронізовано о '+new Date().toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}));
+ }catch(e){syncMsg(navigator.onLine?'помилка: '+e.message:'офлайн — синхронізую, коли з’явиться інтернет')}
+ syncing=false;
+}
+function queueSync(){if(!tok())return;clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+
+/* ---------- Решта ---------- */
+function renderAll(){renderDays();renderRoute();renderGifts();renderRegs();renderSched();renderParties();renderExh();renderMap()}
+function opts(){
+ const dOpt=[[0,'Усі дні']].concat([5,6,7,8,9].map(d=>[d,DN[d]]));
+ for(const s of ['sDay','pDay']){$(s).innerHTML=dOpt.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');$(s).value=String(day)}
+ $('sCamp').innerHTML='<option value="">Усі кампуси</option>'+Object.keys(CAMP).map(k=>`<option value="${k}">${esc(CAMP[k])}</option>`).join('');
+ const tops=[...new Set(S.flatMap(s=>s[4].split('|')).filter(Boolean))].sort();
+ $('sTopic').innerHTML+=tops.map(t=>`<option>${esc(t)}</option>`).join('');
+ $('eHall').innerHTML+=Object.entries(META.halls).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${esc(k)}">${esc(hallUk(v))}</option>`).join('');
+ $('eCat').innerHTML+=META.cats.map((v,i)=>[UK_CAT[i]||v,i]).sort((a,b)=>a[0].localeCompare(b[0],'uk')).map(([v,i])=>`<option value="${i}">${esc(v)}</option>`).join('');
+ $('ePav').innerHTML+=META.pavs.map((v,i)=>`<option value="${i}">${esc(UK_PAV[i]||v)}</option>`).join('');
+ $('eCty').innerHTML+=META.countries.map((v,i)=>[v,i]).sort((a,b)=>a[0].localeCompare(b[0])).map(([v,i])=>`<option value="${i}">${esc(v)}</option>`).join('');
+}
+function routeText(){
+ let out='CES 2027 — мій маршрут\n';
+ for(const d of [5,6,7,8,9]){
+  const its=routeItems(d),bs=booths(d);
+  if(!its.length&&!bs.length)continue;
+  out+=`\n${DN[d]}\n`+its.map(x=>`${st.done[x.id]?'✓ ':''}${fmt(x.a)}–${fmt(x.b)}  ${x.t} — ${x.loc}`).join('\n')+'\n';
+  if(bs.length)out+='Стенди: '+bs.map(e=>`${e[1]} (${e[2]||'—'})`).join('; ')+'\n';
+ }
+ return out;
+}
+function applyDefaults(){DEFAULT.forEach(id=>{const it=item(id);if(it)st.picks[id]={day:it.d}});if(st.reg['p:tuya-otto-ai-robot-maker-workshop-at-ces-2027']==null)st.reg['p:tuya-otto-ai-robot-maker-workshop-at-ces-2027']='sent';st.chk['tuya:0']=true}
+function bind(){
+ document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.d){day=+t.dataset.d;localStorage.setItem('ces27day',day);renderDays();renderRoute();renderMap()}
+  else if(t.dataset.rm){toggle(t.dataset.rm)}
+  else if(t.dataset.add){const id=t.dataset.add;const it=id[0]!=='e'&&item(id);toggle(id,it?it.d:day)}
+  else if(t.dataset.was){const id=t.dataset.was;if(st.done[id])delete st.done[id];else st.done[id]=Date.now();changed();renderAll()}
+  else if(t.dataset.gmap){popFor=t.dataset.gmap;$('mMode').value='gifts';location.hash='mapS';if(initMap())setTimeout(()=>{map.invalidateSize();renderMap()},350)}
+ });
+ document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.eday){st.picks[t.dataset.eday].day=+t.value;changed();renderDays();renderRoute();renderMap()}
+  else if(t.dataset.chk){if(t.checked)st.chk[t.dataset.chk]=true;else delete st.chk[t.dataset.chk];changed();renderGifts()}
+  else if(t.dataset.reg){st.reg[t.dataset.reg]=t.value;changed();renderRegs();renderRoute();renderParties()}
+ });
+ ['sDay','sCamp','sType','sTopic','sFree'].forEach(i=>$(i).addEventListener('change',renderSched));$('sQ').addEventListener('input',renderSched);
+ ['pDay','pAcc'].forEach(i=>$(i).addEventListener('change',renderParties));$('pQ').addEventListener('input',renderParties);
+ ['eHall','eCat','ePav','eCty','eMine'].forEach(i=>$(i).addEventListener('change',()=>{eLim=40;renderExh()}));$('eQ').addEventListener('input',()=>{eLim=40;renderExh()});
+ $('eMore').addEventListener('click',()=>{eLim+=40;renderExh()});
+ $('gHide').addEventListener('change',renderGifts);$('rgF').addEventListener('change',renderRegs);
+ $('mMode').addEventListener('change',renderMap);
+ $('locate').addEventListener('click',()=>{if(initMap())map.locate({setView:true,maxZoom:16})});
+ $('toMap').addEventListener('click',()=>{$('mMode').value='route';location.hash='mapS';if(initMap())setTimeout(()=>{map.invalidateSize();renderMap()},350)});
+ $('reset').addEventListener('click',()=>{if(!confirm('Повернути рекомендований маршрут? Ваші стенди й позначки «Був» залишаться.'))return;const keep={};Object.keys(st.picks).filter(id=>id[0]==='e').forEach(id=>keep[id]=st.picks[id]);st.picks=keep;applyDefaults();changed();renderAll()});
+ $('clearDay').addEventListener('click',()=>{if(!confirm('Прибрати всі пункти й стенди з дня «'+DN[day]+'»?'))return;for(const id of Object.keys(st.picks))if(pickDay(id)===day)delete st.picks[id];changed();renderAll()});
+ $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(routeText());b.textContent='Скопійовано'}catch(err){b.textContent='Не вдалося скопіювати'}setTimeout(()=>b.textContent='Скопіювати маршрут',2000)});
+ $('tokOn').addEventListener('click',async()=>{const v=$('tok').value.trim();if(!/^(ghp_|github_pat_|gho_)/.test(v)){syncMsg('це не схоже на токен GitHub');return}localStorage.setItem(TK,v);localStorage.removeItem(GI);$('tok').value='';try{await gh('/gists?per_page=1')}catch(e){localStorage.removeItem(TK);syncMsg('помилка: '+e.message);return}sync()});
+ $('tokOff').addEventListener('click',()=>{localStorage.removeItem(TK);localStorage.removeItem(GI);syncMsg('вимкнена')});
+ $('syncNow').addEventListener('click',sync);
+ $('exp').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,1)],{type:'application/json'}));a.download='ces2027-marshrut.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+ $('imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.picks)throw 0;st=Object.assign(blank(),o);changed();renderAll();alert('Відновлено.')}catch(err){alert('Файл не підходить.')}e.target.value=''});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+ addEventListener('online',sync);
+ if('IntersectionObserver' in window){new IntersectionObserver((es,o)=>{if(es.some(x=>x.isIntersecting)&&initMap()){renderMap();o.disconnect()}},{rootMargin:'300px'}).observe($('map'))}
+}
+async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
+async function start(){
+ renderStatic();bind();
+ try{const s=JSON.parse(localStorage.getItem('ces27state')||'null');if(s&&s.picks)st=Object.assign(blank(),s)}catch(e){}
+ syncMsg(tok()?'підключено':'вимкнена');
+ try{
+  [S,P,META,UK]=await Promise.all([getJ('data/sessions.json'),getJ('data/parties.json'),getJ('data/meta.json'),getJ('data/uk.json')]);
+  $('load').textContent='Завантажую каталог експонентів…';
+  opts();
+  if(!st.init){applyDefaults();st.init=true;saveLocal()}
+  renderAll();
+  E=await getJ('data/exhibitors.json');
+  $('load').textContent='';
+  renderAll();
+ }catch(err){$('load').textContent='Не вдалося завантажити дані: '+err.message}
+ sync();
+}
+addEventListener('load',()=>{if(map)map.invalidateSize()});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
